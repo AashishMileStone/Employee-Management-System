@@ -263,6 +263,11 @@ editEmployee(employee: Employee): void {
     gender: employee.gender
   });
 
+  this.errorMessage.set('');
+  this.successMessage.set('');
+
+  this.isFormModalOpen.set(true);
+
 }
 
 updateEmployee(): void {
@@ -295,7 +300,7 @@ updateEmployee(): void {
 
         console.log('Updated employee:', response);
 
-        this.cancelEdit();
+        this.closeEmployeeModal();
 
         this.saving.set(false);
 
@@ -316,6 +321,48 @@ updateEmployee(): void {
       }
 
     });
+
+}
+
+// Employee form modal visibility
+isFormModalOpen = signal(false);
+
+// Open Add Employee popup
+openAddEmployeeModal(): void {
+
+  this.editingEmployeeId.set(null);
+
+  this.employeeForm.reset({
+    name: '',
+    email: '',
+    department: '',
+    salary: 0,
+    gender: ''
+  });
+
+  this.errorMessage.set('');
+  this.successMessage.set('');
+
+  this.isFormModalOpen.set(true);
+
+}
+
+// Close popup
+closeEmployeeModal(): void {
+
+  this.isFormModalOpen.set(false);
+
+  this.editingEmployeeId.set(null);
+
+  this.employeeForm.reset({
+    name: '',
+    email: '',
+    department: '',
+    salary: 0,
+    gender: ''
+  });
+
+  this.closeEmployeeModal();
 
 }
 

@@ -1,130 +1,191 @@
 
 <div class="container">
 
-  <h2>Employee Management System</h2>
+  <h2 class="mt-0">Employee Management System</h2>
 
-  <!-- Add / Edit Employee Form -->
-  <div class="form-container">
 
-    <h3>
-      {{ editingEmployeeId() !== null ? 'Edit Employee' : 'Add New Employee' }}
-    </h3>
+<!-- Employee Header -->
+<div class="employee-header">
 
-    <form
-      [formGroup]="employeeForm"
-      (ngSubmit)="editingEmployeeId() !== null
-        ? updateEmployee()
-        : submitEmployee()">
+  <h3>Employee List</h3>
 
-      <div class="form-group">
-        <label>Employee Name</label>
-        <input
-          type="text"
-          formControlName="name"
-          placeholder="Enter employee name" />
+  <button
+    type="button"
+    class="add-employee-btn"
+    (click)="openAddEmployeeModal()">
 
-        @if (employeeForm.controls.name.touched &&
-             employeeForm.controls.name.invalid) {
-          <small class="error">
-            Employee name is required (maximum 100 characters).
-          </small>
-        }
-      </div>
+    + Add Employee
 
-      <div class="form-group">
-        <label>Email</label>
-        <input
-          type="email"
-          formControlName="email"
-          placeholder="Enter email" />
+  </button>
 
-        @if (employeeForm.controls.email.touched &&
-             employeeForm.controls.email.invalid) {
-          <small class="error">
-            Please enter a valid email.
-          </small>
-        }
-      </div>
+</div>
 
-      <div class="form-group">
-        <label>Department</label>
-        <input
-          type="text"
-          formControlName="department"
-          placeholder="Enter department" />
+<!-- Success and Error Messages -->
+@if (successMessage()) {
+  <p class="success">{{ successMessage() }}</p>
+}
 
-        @if (employeeForm.controls.department.touched &&
-             employeeForm.controls.department.invalid) {
-          <small class="error">
-            Department is required.
-          </small>
-        }
-      </div>
+@if (errorMessage()) {
+  <p class="error">{{ errorMessage() }}</p>
+}
 
-      <div class="form-group">
-        <label>Salary</label>
-        <input
-          type="number"
-          formControlName="salary"
-          placeholder="Enter salary" />
 
-        @if (employeeForm.controls.salary.touched &&
-             employeeForm.controls.salary.invalid) {
-          <small class="error">
-            Salary must be greater than zero.
-          </small>
-        }
-      </div>
+<!-- Add / Edit Employee Modal -->
+@if (isFormModalOpen()) {
 
-      <div class="form-group">
-        <label>Gender</label>
-        <input
-          type="text"
-          formControlName="gender"
-          placeholder="Enter gender" />
+  <div
+    class="modal-overlay"
+    (click)="closeEmployeeModal()">
 
-        @if (employeeForm.controls.gender.touched &&
-             employeeForm.controls.gender.invalid) {
-          <small class="error">
-            Gender is required.
-          </small>
-        }
-      </div>
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="employee-modal-title"
+      (click)="$event.stopPropagation()">
 
-      <button type="submit" [disabled]="saving()">
-        {{ saving()
-          ? 'Please wait...'
-          : editingEmployeeId() !== null
-            ? 'Update Employee'
-            : 'Add Employee'
-        }}
-      </button>
+      <div class="modal-header">
 
-      @if (editingEmployeeId() !== null) {
+        <h2 id="employee-modal-title">
+          {{ editingEmployeeId() !== null
+            ? 'Edit Employee'
+            : 'Add New Employee'
+          }}
+        </h2>
+
         <button
           type="button"
-          class="cancel-btn"
-          (click)="cancelEdit()">
-          Cancel
+          class="close-btn"
+          aria-label="Close"
+          (click)="closeEmployeeModal()">
+
+          &times;
+
         </button>
-      }
 
-    </form>
+      </div>
 
-    @if (successMessage()) {
-      <p class="success">{{ successMessage() }}</p>
-    }
+      <form
+        [formGroup]="employeeForm"
+        (ngSubmit)="editingEmployeeId() !== null
+          ? updateEmployee()
+          : submitEmployee()">
 
-    @if (errorMessage()) {
-      <p class="error">{{ errorMessage() }}</p>
-    }
+        <div class="form-group">
+          <label>Employee Name</label>
+
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Enter employee name" />
+
+          @if (employeeForm.controls.name.touched &&
+               employeeForm.controls.name.invalid) {
+            <small class="error">
+              Employee name is required.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+
+          <input
+            type="email"
+            formControlName="email"
+            placeholder="Enter email" />
+
+          @if (employeeForm.controls.email.touched &&
+               employeeForm.controls.email.invalid) {
+            <small class="error">
+              Please enter a valid email.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Department</label>
+
+          <input
+            type="text"
+            formControlName="department"
+            placeholder="Enter department" />
+
+          @if (employeeForm.controls.department.touched &&
+               employeeForm.controls.department.invalid) {
+            <small class="error">
+              Department is required.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Salary</label>
+
+          <input
+            type="number"
+            formControlName="salary"
+            placeholder="Enter salary" />
+
+          @if (employeeForm.controls.salary.touched &&
+               employeeForm.controls.salary.invalid) {
+            <small class="error">
+              Salary must be greater than zero.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Gender</label>
+
+          <input
+            type="text"
+            formControlName="gender"
+            placeholder="Enter gender" />
+
+          @if (employeeForm.controls.gender.touched &&
+               employeeForm.controls.gender.invalid) {
+            <small class="error">
+              Gender is required.
+            </small>
+          }
+        </div>
+
+        <div class="modal-actions">
+
+          <button
+            type="submit"
+            [disabled]="saving()">
+
+            {{ saving()
+              ? 'Please wait...'
+              : editingEmployeeId() !== null
+                ? 'Update Employee'
+                : 'Save Employee'
+            }}
+
+          </button>
+
+          <button
+            type="button"
+            class="cancel-btn"
+            (click)="closeEmployeeModal()">
+
+            Cancel
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
 
   </div>
 
-  <hr />
+}
 
-  <!-- Employee List -->
-  <h3>Employee List</h3>
+<hr />
 
   <!-- Search and Page Size -->
   <div class="table-toolbar">
