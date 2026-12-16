@@ -1,18 +1,82 @@
 const pool = require('../config/database');
 
-// GET all employees
-const getAllEmployees = async () => {
+// GET employees with pagination and search
+const getAllEmployees = async (page = 1, limit = 10, search = '') => {
 
-    const query = `
-        SELECT *
+    const offset = (page - 1) * limit;
+    const searchTerm = search.trim();
+    const searchValue = `%${searchTerm}%`;
+
+    // Query 1: Get total matching employee count
+    const countQuery = `
+        SELECT COUNT(*) AS total
         FROM employees
-        ORDER BY id ASC
+        WHERE
+            (
+                department ILIKE $2
+                OR gender ILIKE $2
+            )
+            OR (
+                NOT EXISTS (
+                    SELECT 1
+                    FROM employees AS exact_match
+                    WHERE exact_match.department ILIKE $2
+                       OR exact_match.gender ILIKE $2
+                )
+                AND (
+                    name ILIKE $1
+                    OR email ILIKE $1
+                    OR CAST(salary AS TEXT) ILIKE $1
+                    OR department ILIKE $1
+                    OR gender ILIKE $1
+                )
+            )
     `;
 
-    const result = await pool.query(query);
+    // Query 2: Get employees for the requested page
+    const employeesQuery = `
+        SELECT *
+        FROM employees
+        WHERE
+            (
+                department ILIKE $2
+                OR gender ILIKE $2
+            )
+            OR (
+                NOT EXISTS (
+                    SELECT 1
+                    FROM employees AS exact_match
+                    WHERE exact_match.department ILIKE $2
+                       OR exact_match.gender ILIKE $2
+                )
+                AND (
+                    name ILIKE $1
+                    OR email ILIKE $1
+                    OR CAST(salary AS TEXT) ILIKE $1
+                    OR department ILIKE $1
+                    OR gender ILIKE $1
+                )
+            )
+        ORDER BY id ASC
+        LIMIT $3 OFFSET $4
+    `;
 
-    return result.rows;
+    // Execute both queries
+    const [countResult, employeesResult] = await Promise.all([
+        pool.query(countQuery, [searchValue, searchTerm]),
+        pool.query(employeesQuery, [searchValue, searchTerm, limit, offset])
+    ]);
+
+    const totalRecords = Number(countResult.rows[0].total);
+
+    return {
+        employees: employeesResult.rows,
+        totalRecords,
+        currentPage: page,
+        totalPages: Math.ceil(totalRecords / limit)
+    };
 };
+
 
 // POST new employee
 const createEmployee = async (employee) => {

@@ -1,16 +1,33 @@
 const employeeService = require('../services/employee.service');
 
-// GET all employees
+
+// GET employees with pagination and search
 const getEmployees = async (req, res, next) => {
 
     try {
 
-        const employees = await employeeService.getEmployees();
+        // Read query parameters from URL
+        const {
+            page = 1,
+            limit = 10,
+            search = ''
+        } = req.query;
 
+        // Call service layer
+        const result = await employeeService.getEmployees(
+            page,
+            limit,
+            search
+        );
+
+        // Send response
         res.status(200).json({
             success: true,
-            count: employees.length,
-            data: employees
+            count: result.employees.length,
+            totalRecords: result.totalRecords,
+            currentPage: result.currentPage,
+            totalPages: result.totalPages,
+            data: result.employees
         });
 
     } catch (error) {
@@ -19,6 +36,7 @@ const getEmployees = async (req, res, next) => {
 
     }
 };
+
 
 // POST new employee
 const createEmployee = async (req, res, next) => {
