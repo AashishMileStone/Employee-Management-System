@@ -3,11 +3,11 @@
 
   <h2>Employee Management System</h2>
 
-  <!-- Add Employee Form -->
+  <!-- Add / Edit Employee Form -->
   <div class="form-container">
 
     <h3>
-        {{ editingEmployeeId() !== null ? 'Edit Employee' : 'Add New Employee' }}
+      {{ editingEmployeeId() !== null ? 'Edit Employee' : 'Add New Employee' }}
     </h3>
 
     <form
@@ -18,7 +18,6 @@
 
       <div class="form-group">
         <label>Employee Name</label>
-
         <input
           type="text"
           formControlName="name"
@@ -34,7 +33,6 @@
 
       <div class="form-group">
         <label>Email</label>
-
         <input
           type="email"
           formControlName="email"
@@ -50,7 +48,6 @@
 
       <div class="form-group">
         <label>Department</label>
-
         <input
           type="text"
           formControlName="department"
@@ -66,7 +63,6 @@
 
       <div class="form-group">
         <label>Salary</label>
-
         <input
           type="number"
           formControlName="salary"
@@ -80,9 +76,8 @@
         }
       </div>
 
-       <div class="form-group">
+      <div class="form-group">
         <label>Gender</label>
-
         <input
           type="text"
           formControlName="gender"
@@ -95,29 +90,24 @@
           </small>
         }
       </div>
-<button type="submit" [disabled]="saving()">
 
-  {{ saving()
-      ? 'Please wait...'
-      : editingEmployeeId() !== null
-        ? 'Update Employee'
-        : 'Add Employee'
-  }}
+      <button type="submit" [disabled]="saving()">
+        {{ saving()
+          ? 'Please wait...'
+          : editingEmployeeId() !== null
+            ? 'Update Employee'
+            : 'Add Employee'
+        }}
+      </button>
 
-</button>
-
-@if (editingEmployeeId() !== null) {
-
-  <button
-    type="button"
-    class="cancel-btn"
-    (click)="cancelEdit()">
-
-    Cancel
-
-  </button>
-
-}
+      @if (editingEmployeeId() !== null) {
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="cancelEdit()">
+          Cancel
+        </button>
+      }
 
     </form>
 
@@ -134,9 +124,38 @@
   <hr />
 
   <!-- Employee List -->
-
   <h3>Employee List</h3>
 
+  <!-- Search and Page Size -->
+  <div class="table-toolbar">
+
+    <div class="search-box">
+      <input
+        type="text"
+        placeholder="Search name, email, salary, department or gender..."
+        [value]="searchTerm()"
+        (input)="onSearchChange($any($event.target).value)" />
+    </div>
+
+    <div class="page-size">
+      <label for="pageSize">Records per page:</label>
+
+      <select
+        id="pageSize"
+        [value]="pageSize()"
+        (change)="onPageSizeChange($any($event.target).value)">
+
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+
+      </select>
+    </div>
+
+  </div>
+
+  <!-- Refresh Button -->
   <button
     type="button"
     (click)="loadEmployees()"
@@ -146,6 +165,12 @@
 
   </button>
 
+  <!-- Loading -->
+  @if (loading()) {
+    <p>Loading employees...</p>
+  }
+
+  <!-- Employee Table -->
   @if (employees().length > 0) {
 
     <table>
@@ -173,18 +198,21 @@
             <td>{{ employee.department }}</td>
             <td>{{ employee.salary }}</td>
             <td>{{ employee.gender }}</td>
+
             <td>
-                <button type="button" class="edit-btn" (click)="editEmployee(employee)">
-            
-                    Edit
-            
-                </button>
-            
-                <button type="button" class="delete-btn" (click)="deleteEmployee(employee.id!)">
-            
-                    Delete
-            
-                </button>
+              <button
+                type="button"
+                class="edit-btn"
+                (click)="editEmployee(employee)">
+                Edit
+              </button>
+
+              <button
+                type="button"
+                class="delete-btn"
+                (click)="deleteEmployee(employee.id!)">
+                Delete
+              </button>
             </td>
           </tr>
 
@@ -197,6 +225,60 @@
   } @else if (!loading() && !errorMessage()) {
 
     <p>No employees found.</p>
+
+  }
+
+  <!-- Pagination Information -->
+  @if (totalRecords() > 0) {
+
+    <div class="pagination-info">
+
+      <p>
+        Showing {{ getStartRecord() }} -
+        {{ getEndRecord() }}
+        of {{ totalRecords() }} employees
+      </p>
+
+      <div class="pagination-controls">
+
+        <!-- Previous -->
+        <button
+          type="button"
+          (click)="previousPage()"
+          [disabled]="currentPage() === 1 || loading()">
+
+          Previous
+
+        </button>
+
+        <!-- Page Numbers -->
+        @for (page of getPageNumbers(); track page) {
+
+          <button
+            type="button"
+            [class.active-page]="currentPage() === page"
+            [disabled]="loading()"
+            (click)="goToPage(page)">
+
+            {{ page }}
+
+          </button>
+
+        }
+
+        <!-- Next -->
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="currentPage() === totalPages() || loading()">
+
+          Next
+
+        </button>
+
+      </div>
+
+    </div>
 
   }
 

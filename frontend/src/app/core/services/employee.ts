@@ -1,8 +1,10 @@
+
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { Employee } from '../models/employee.model';
 
+// API response interface
 interface ApiResponse<T> {
   success: boolean;
   count?: number;
@@ -10,24 +12,41 @@ interface ApiResponse<T> {
   data: T;
 }
 
+// Pagination response interface
+export interface EmployeePaginationResponse {
+  success: boolean;
+  count: number;
+  totalRecords: number;
+  currentPage: number;
+  totalPages: number;
+  data: Employee[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
-
 export class EmployeeService {
 
   private http = inject(HttpClient);
 
   private apiUrl = 'http://localhost:3000/api/employees';
 
-  // GET all employees
-  getEmployees(): Observable<Employee[]> {
+  // GET employees with pagination and search
+  getEmployees(
+    page: number = 1,
+    limit: number = 10,
+    search: string = ''
+  ): Observable<EmployeePaginationResponse> {
 
-    return this.http
-      .get<ApiResponse<Employee[]>>(this.apiUrl)
-      .pipe(
-        map(response => response.data)
-      );
+    const params = new HttpParams()
+      .set('page', page)
+      .set('limit', limit)
+      .set('search', search);
+
+    return this.http.get<EmployeePaginationResponse>(
+      this.apiUrl,
+      { params }
+    );
 
   }
 
@@ -42,31 +61,29 @@ export class EmployeeService {
 
   }
 
+  // PUT - Update employee
+  updateEmployee(
+    id: number,
+    employee: Employee
+  ): Observable<Employee> {
 
-// PUT - Update employee
-updateEmployee(
-  id: number,
-  employee: Employee
-): Observable<Employee> {
+    return this.http
+      .put<ApiResponse<Employee>>(
+        `${this.apiUrl}/${id}`,
+        employee
+      )
+      .pipe(
+        map(response => response.data)
+      );
 
-  return this.http
-    .put<ApiResponse<Employee>>(
-      `${this.apiUrl}/${id}`,
-      employee
-    )
-    .pipe(
-      map(response => response.data)
-    );
+  }
 
-}
+  // DELETE - Delete employee
+  deleteEmployee(id: number): Observable<void> {
 
+    return this.http
+      .delete<void>(`${this.apiUrl}/${id}`);
 
-// DELETE - Delete employee
-deleteEmployee(id: number): Observable<void> {
-
-  return this.http
-    .delete<void>(`${this.apiUrl}/${id}`);
-
-}
+  }
 
 }

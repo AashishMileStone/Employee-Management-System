@@ -1,6 +1,7 @@
-
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { EmployeeService } from '../../../../core/services/employee';
 import { Employee } from '../../../../core/models/employee.model';
@@ -13,9 +14,42 @@ import { Employee } from '../../../../core/models/employee.model';
   styleUrl: './employee-list.scss'
 })
 export class EmployeeList {
+
+  constructor() {
+
+  this.searchSubject
+    .pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    )
+    .subscribe(search => {
+
+      this.searchTerm.set(search);
+
+      // Reset page when search changes
+      this.currentPage.set(1);
+
+      this.loadEmployees();
+
+    });
+
+}
  
   private employeeService = inject(EmployeeService);
   private fb = inject(FormBuilder);
+  // Pagination
+currentPage = signal(1);
+pageSize = signal(5);
+
+totalRecords = signal(0);
+totalPages = signal(0);
+
+// Search
+searchTerm = signal('');
+private searchSubject = new Subject<string>();
+
+private destroyRef = inject(DestroyRef);
 
   employees = signal<Employee[]>([]);
 
@@ -55,27 +89,110 @@ export class EmployeeList {
     ]],
   });
 
-  // GET employees
-  loadEmployees(): void {
 
-    this.loading.set(true);
-    this.errorMessage.set('');
+  // Search input handler
+onSearchChange(value: string): void {
 
-    this.employeeService.getEmployees().subscribe({
+  this.searchSubject.next(value);
 
-      next: (response) => {
-        this.employees.set(response);
-        this.loading.set(false);
-      },
+}
 
-      error: (error) => {
-        console.error(error);
-        this.errorMessage.set('Unable to load employees.');
-        this.loading.set(false);
+// GET employees with pagination and search
+loadEmployees(): void {
+
+  this.loading.set(true);
+  this.errorMessage.set('');
+
+  this.employeeService.getEmployees(
+    this.currentPage(),
+    this.pageSize(),
+    this.searchTerm()
+  ).subscribe({
+
+    next: (response) => {
+
+      this.employees.set(response.data);
+
+      this.totalRecords.set(response.totalRecords);
+      this.totalPages.set(response.totalPages);
+
+      // If the last record on a page was deleted,
+      // move back to the previous available page.
+      if (response.data.length === 0 && this.currentPage() > 1) {
+
+        this.currentPage.update(page => page - 1);
+
+        this.loadEmployees();
+        return;
+
       }
 
-    });
+      this.loading.set(false);
+
+    },
+
+    error: (error) => {
+
+      console.error('GET API Error:', error);
+
+      this.errorMessage.set(
+        error.error?.message || 'Unable to load employees.'
+      );
+
+      this.loading.set(false);
+
+    }
+
+  });
+
+}
+
+// Navigate to a specific page
+goToPage(page: number): void {
+
+  if (page < 1 || page > this.totalPages()) {
+    return;
   }
+
+  if (page === this.currentPage()) {
+    return;
+  }
+
+  this.currentPage.set(page);
+
+  this.loadEmployees();
+
+}
+
+// Previous page
+previousPage(): void {
+
+  this.goToPage(this.currentPage() - 1);
+
+}
+
+// Next page
+nextPage(): void {
+
+  this.goToPage(this.currentPage() + 1);
+
+}
+
+// Change page size
+onPageSizeChange(value: string): void {
+
+  const size = Number(value);
+
+  if (!Number.isInteger(size) || size < 1 || size > 100) {
+    return;
+  }
+
+  this.pageSize.set(size);
+  this.currentPage.set(1);
+
+  this.loadEmployees();
+
+}
 
   // POST employee
   submitEmployee(): void {
@@ -199,6 +316,37 @@ updateEmployee(): void {
       }
 
     });
+
+}
+
+// Generate page numbers
+getPageNumbers(): number[] {
+
+  return Array.from(
+    { length: this.totalPages() },
+    (_, index) => index + 1
+  );
+
+}
+
+// First record number
+getStartRecord(): number {
+
+  if (this.totalRecords() === 0) {
+    return 0;
+  }
+
+  return (this.currentPage() - 1) * this.pageSize() + 1;
+
+}
+
+// Last record number
+getEndRecord(): number {
+
+  return Math.min(
+    this.currentPage() * this.pageSize(),
+    this.totalRecords()
+  );
 
 }
 
