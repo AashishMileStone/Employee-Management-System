@@ -1,19 +1,25 @@
+
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
-
 const pool = require('./config/database');
-
 const employeeRoutes = require('./routes/employee.routes');
-
+const authRoutes = require('./routes/auth.routes');
 const app = express();
 
 // Middleware
 app.use(cors({
-    origin: 'http://localhost:4200'
+    origin: 'http://localhost:4200',
+    credentials: true
 }));
 
 app.use(express.json());
+app.use(cookieParser());
+
+// Employee APIs
+app.use('/api/employees', employeeRoutes);
+app.use('/api/auth', authRoutes);
 
 // Health check API
 app.get('/api/health', async (req, res) => {
@@ -40,9 +46,6 @@ app.get('/api/health', async (req, res) => {
     }
 
 });
-
-// Employee APIs
-app.use('/api/employees', employeeRoutes);
 
 // Global error handling
 app.use((error, req, res, next) => {

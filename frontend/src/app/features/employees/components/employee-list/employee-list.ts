@@ -2,19 +2,24 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
+import { Router } from '@angular/router';
+import { AsyncPipe } from '@angular/common';
+import { AuthService } from '../../../../core/services/auth.service';
 import { EmployeeService } from '../../../../core/services/employee';
 import { Employee } from '../../../../core/models/employee.model';
 
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AsyncPipe],
   templateUrl: './employee-list.html',
   styleUrl: './employee-list.scss'
 })
 export class EmployeeList {
+private authService = inject(AuthService);
+private router = inject(Router);
 
+currentUser$ = this.authService.currentUser$;
   constructor() {
 
   this.searchSubject
@@ -362,8 +367,6 @@ closeEmployeeModal(): void {
     gender: ''
   });
 
-  this.closeEmployeeModal();
-
 }
 
 // Generate page numbers
@@ -448,6 +451,31 @@ deleteEmployee(id: number): void {
       this.errorMessage.set(
         error.error?.message || 'Unable to delete employee.'
       );
+
+    }
+
+  });
+
+}
+
+logout(): void {
+
+  this.authService.logout().subscribe({
+
+    next: (response) => {
+
+      console.log(response.message);
+
+      this.router.navigate(['/login']);
+
+    },
+
+    error: (error) => {
+
+      console.error('Logout API error:', error);
+
+      // Local authentication is cleared by finalize()
+      this.router.navigate(['/login']);
 
     }
 

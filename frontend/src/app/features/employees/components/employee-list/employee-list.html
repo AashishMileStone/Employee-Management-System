@@ -18,7 +18,17 @@
 
   </button>
 
+  <button
+  type="button"
+  (click)="logout()">
+  Logout
+</button>
+
 </div>
+
+@if (currentUser$ | async; as user) {
+  <span>Welcome, {{ user.name }}</span>
+}
 
 <!-- Success and Error Messages -->
 @if (successMessage()) {
