@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,7 +15,7 @@ import { Employee } from '../../../../core/models/employee.model';
   templateUrl: './employee-list.html',
   styleUrl: './employee-list.scss'
 })
-export class EmployeeList {
+export class EmployeeList implements OnInit {
 private authService = inject(AuthService);
 private router = inject(Router);
 
@@ -40,6 +40,10 @@ currentUser$ = this.authService.currentUser$;
     });
 
 }
+
+  ngOnInit(): void {
+    this.loadEmployees();
+  }
  
   private employeeService = inject(EmployeeService);
   private fb = inject(FormBuilder);
