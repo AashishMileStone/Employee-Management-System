@@ -2,6 +2,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const passwordResetRepository = require('../repositories/passwordReset.repository');
+const emailService = require('./email.service');
 const tokenRepository = require('../repositories/token.repository');
 const userRepository = require('../repositories/user.repository');
 
@@ -20,6 +22,9 @@ const registerUser = async (userData) => {
         throw error;
 
     }
+
+
+
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
@@ -123,9 +128,68 @@ const logoutUser = async (token, expiresAt) => {
     return true;
 };
 
+const forgotPassword = async (email) => {
+
+    // Always return the same message, whether the account exists or not.
+    const genericMessage =
+        'If an account exists with this email, a password reset link will be sent.';
+
+    // 1. Find the user by email
+    const user = await userRepository.findUserByEmail(email);
+
+    if (!user) {
+        return { message: genericMessage };
+    }
+
+    // 2. Generate a cryptographically secure random token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+
+    // 3. Hash the token before storing it in PostgreSQL
+    const tokenHash = crypto
+        .createHash('sha256')
+        .update(resetToken)
+        .digest('hex');
+
+    // 4. Set token expiry to 15 minutes
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    // 5. Invalidate any previous unused reset tokens
+    await passwordResetRepository.invalidateUserResetTokens(user.id);
+
+    // 6. Store the hashed token
+    const savedToken = await passwordResetRepository.createResetToken(
+        user.id,
+        tokenHash,
+        expiresAt
+    );
+
+    // 7. Create the Angular reset-password URL
+    const resetLink =
+        `${process.env.FRONTEND_URL}/reset-password?token=${encodeURIComponent(resetToken)}`;
+
+    // 8. Send reset email
+    try {
+
+        await emailService.sendPasswordResetEmail(
+            user.email,
+            resetLink
+        );
+
+    } catch (error) {
+
+        // Invalidate the token if email delivery fails
+        await passwordResetRepository.markTokenAsUsed(savedToken.id);
+
+        console.error('Password reset email could not be sent:', error.message);
+    }
+
+    return { message: genericMessage };
+};
+
 module.exports = {
     registerUser,
     loginUser,
     getUserProfile,
-    logoutUser
+    logoutUser,
+    forgotPassword
 };

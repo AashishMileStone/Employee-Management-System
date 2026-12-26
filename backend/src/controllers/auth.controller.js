@@ -49,6 +49,42 @@ const register = async (req, res) => {
 
 };
 
+
+const forgotPassword = async (req, res) => {
+
+    try {
+
+        const { email } = req.body;
+
+        // Validate email
+        if (!email || typeof email !== 'string') {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide a valid email address.'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const result = await authService.forgotPassword(normalizedEmail);
+
+        return res.status(200).json({
+            success: true,
+            message: result.message
+        });
+
+    } catch (error) {
+
+        console.error('Forgot password error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to process your request. Please try again later.'
+        });
+    }
+};
+
+
 // LOGIN
 const login = async (req, res) => {
 
@@ -144,5 +180,6 @@ module.exports = {
     register,
     login,
     getProfile,
-    logout
+    logout,
+    forgotPassword
 };

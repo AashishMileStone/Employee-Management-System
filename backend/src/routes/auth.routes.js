@@ -20,6 +20,8 @@ router.get('/profile', authenticateToken, authController.getProfile);
 router.post('/logout', authenticateToken, authController.logout
 );
 
+router.post('/forgot-password', authController.forgotPassword);
+
 // Temporary JWT testing route (remove after testing)
 router.get('/test-protected', authenticateToken, (req, res) => {
 
